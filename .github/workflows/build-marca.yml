@@ -7,6 +7,9 @@ on:
 
 jobs:
   build-marca:
+    permissions:
+      # publicar os instaladores no release "marca" (e exigido pelos jobs internos)
+      contents: write
     uses: ./.github/workflows/flutter-build.yml
     secrets: inherit
     with:
