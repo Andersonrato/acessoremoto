@@ -18,6 +18,11 @@ CONFIG_RS = "libs/hbb_common/src/config.rs"
 VARIANTS = ("tecnico", "suporte")
 REQUIRED = ("product_name", "app_name", "rendezvous_server", "rs_pub_key")
 PLACEHOLDER = "PREENCHER"
+SETTINGS_MAPS = {
+    "HARD_SETTINGS": "hard_settings",
+    "BUILTIN_SETTINGS": "builtin_settings",
+    "OVERWRITE_SETTINGS": "overwrite_settings",
+}
 
 
 class BrandingError(Exception):
@@ -28,7 +33,7 @@ def load_branding(path: Path, variant: str) -> dict:
     if variant not in VARIANTS:
         raise BrandingError(f"variante desconhecida: {variant!r} (use {', '.join(VARIANTS)})")
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    b = {"hard_settings": {}, "builtin_settings": {}, "rules": [], "files": [], "check_paths": [], "allow": []}
+    b = {"hard_settings": {}, "builtin_settings": {}, "overwrite_settings": {}, "rules": [], "files": [], "check_paths": [], "allow": []}
     b.update(data.get("common", {}))
     variant_data = data.get("variants", {}).get(variant)
     if variant_data is None:
@@ -36,7 +41,7 @@ def load_branding(path: Path, variant: str) -> dict:
     for key, value in variant_data.items():
         if key in ("rules", "files", "check_paths", "allow"):
             b[key] = list(b.get(key, [])) + list(value)
-        elif key in ("hard_settings", "builtin_settings"):
+        elif key in SETTINGS_MAPS.values():
             b[key] = {**b.get(key, {}), **value}
         else:
             b[key] = value
@@ -44,6 +49,11 @@ def load_branding(path: Path, variant: str) -> dict:
         value = b.get(key)
         if not value or PLACEHOLDER in str(value):
             raise BrandingError(f"campo obrigatório não preenchido: {key}")
+    if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_-]*", b["app_name"]):
+        raise BrandingError(
+            f"app_name inválido para instalar no Windows: {b['app_name']!r} "
+            "(use só letras sem acento, números, hífen e sublinhado)"
+        )
     return b
 
 
@@ -90,7 +100,7 @@ def patch_config_rs(text: str, b: dict) -> str:
         text,
         "APP_NAME",
     )
-    for name, key in (("HARD_SETTINGS", "hard_settings"), ("BUILTIN_SETTINGS", "builtin_settings")):
+    for name, key in SETTINGS_MAPS.items():
         text = _sub_required(
             rf"^\s*pub static ref {name}: RwLock<HashMap<String, String>> = Default::default\(\);$",
             f"    pub static ref {name}: RwLock<HashMap<String, String>> = {_map_init(b.get(key) or {})};",

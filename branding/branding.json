@@ -8,19 +8,81 @@
       "hide-server-settings": "Y"
     },
     "rules": [
-      {"path": "flutter/lib/desktop/widgets/tabbar_widget.dart", "find": "\"RustDesk\",", "replace": "\"@@app_name@@\","},
-      {"path": "flutter/lib/common.dart", "find": "launchUrl(Uri.parse('https://rustdesk.com'));", "replace": "launchUrl(Uri.parse('@@site_url@@'));"},
-      {"path": "flutter/lib/desktop/pages/desktop_setting_page.dart", "find": "launchUrlString('https://rustdesk.com/privacy.html');", "replace": "launchUrlString('@@site_url@@/privacidade');"},
-      {"path": "flutter/lib/desktop/pages/desktop_setting_page.dart", "find": "launchUrlString('https://rustdesk.com');", "replace": "launchUrlString('@@site_url@@');"},
-      {"path": "flutter/lib/desktop/pages/install_page.dart", "find": "'https://rustdesk.com/privacy.html'", "replace": "'@@site_url@@/privacidade'"},
-      {"path": "flutter/lib/desktop/pages/connection_page.dart", "find": "\"https://rustdesk.com/pricing\"", "replace": "\"@@site_url@@\""},
-      {"path": "flutter/windows/runner/Runner.rc", "find": "VALUE \"FileDescription\", \"RustDesk Remote Desktop\" \"\\0\"", "replace": "VALUE \"FileDescription\", \"@@app_name@@\" \"\\0\""},
-      {"path": "flutter/windows/runner/Runner.rc", "find": "VALUE \"ProductName\", \"RustDesk\" \"\\0\"", "replace": "VALUE \"ProductName\", \"@@app_name@@\" \"\\0\""},
-      {"path": "flutter/windows/runner/main.cpp", "find": "std::wstring app_name = L\"RustDesk\";", "replace": "std::wstring app_name = L\"@@app_name@@\";"},
-      {"path": "Cargo.toml", "find": "ProductName = \"RustDesk\"", "replace": "ProductName = \"@@app_name@@\""},
-      {"path": "Cargo.toml", "find": "FileDescription = \"RustDesk Remote Desktop\"", "replace": "FileDescription = \"@@app_name@@\""},
-      {"path": "Cargo.toml", "find": "LegalCopyright = \"Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved.\"", "replace": "LegalCopyright = \"© 2026 @@product_name@@. Baseado no RustDesk © Purslane Tech Pte. Ltd. (AGPL-3.0)\""},
-      {"path": "src/platform/windows.rs", "find": "pub fn get_license_from_exe_name() -> ResultType<CustomServer> {\n", "replace": "pub fn get_license_from_exe_name() -> ResultType<CustomServer> {\n    if true {\n        bail!(\"servidor pelo nome do executável desativado\");\n    }\n"}
+      {
+        "path": "flutter/lib/desktop/widgets/tabbar_widget.dart",
+        "find": "\"RustDesk\",",
+        "replace": "\"@@app_name@@\","
+      },
+      {
+        "path": "flutter/lib/common.dart",
+        "find": "launchUrl(Uri.parse('https://rustdesk.com'));",
+        "replace": "launchUrl(Uri.parse('@@site_url@@'));"
+      },
+      {
+        "path": "flutter/lib/desktop/pages/desktop_setting_page.dart",
+        "find": "launchUrlString('https://rustdesk.com/privacy.html');",
+        "replace": "launchUrlString('@@site_url@@/privacidade');"
+      },
+      {
+        "path": "flutter/lib/desktop/pages/desktop_setting_page.dart",
+        "find": "launchUrlString('https://rustdesk.com');",
+        "replace": "launchUrlString('@@site_url@@');"
+      },
+      {
+        "path": "flutter/lib/desktop/pages/install_page.dart",
+        "find": "'https://rustdesk.com/privacy.html'",
+        "replace": "'@@site_url@@/privacidade'"
+      },
+      {
+        "path": "flutter/lib/desktop/pages/connection_page.dart",
+        "find": "\"https://rustdesk.com/pricing\"",
+        "replace": "\"@@site_url@@\""
+      },
+      {
+        "path": "flutter/windows/runner/Runner.rc",
+        "find": "VALUE \"FileDescription\", \"RustDesk Remote Desktop\" \"\\0\"",
+        "replace": "VALUE \"FileDescription\", \"@@app_name@@\" \"\\0\""
+      },
+      {
+        "path": "flutter/windows/runner/Runner.rc",
+        "find": "VALUE \"ProductName\", \"RustDesk\" \"\\0\"",
+        "replace": "VALUE \"ProductName\", \"@@app_name@@\" \"\\0\""
+      },
+      {
+        "path": "flutter/windows/runner/main.cpp",
+        "find": "std::wstring app_name = L\"RustDesk\";",
+        "replace": "std::wstring app_name = L\"@@app_name@@\";"
+      },
+      {
+        "path": "Cargo.toml",
+        "find": "ProductName = \"RustDesk\"",
+        "replace": "ProductName = \"@@app_name@@\""
+      },
+      {
+        "path": "Cargo.toml",
+        "find": "FileDescription = \"RustDesk Remote Desktop\"",
+        "replace": "FileDescription = \"@@app_name@@\""
+      },
+      {
+        "path": "Cargo.toml",
+        "find": "LegalCopyright = \"Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved.\"",
+        "replace": "LegalCopyright = \"© 2026 @@product_name@@. Baseado no RustDesk © Purslane Tech Pte. Ltd. (AGPL-3.0)\""
+      },
+      {
+        "path": "src/platform/windows.rs",
+        "find": "pub fn get_license_from_exe_name() -> ResultType<CustomServer> {\n",
+        "replace": "pub fn get_license_from_exe_name() -> ResultType<CustomServer> {\n    if true {\n        bail!(\"servidor pelo nome do executável desativado\");\n    }\n"
+      },
+      {
+        "path": "src/ipc.rs",
+        "find": "pub fn set_permanent_password(v: String) -> ResultType<()> {\n",
+        "replace": "pub fn set_permanent_password(v: String) -> ResultType<()> {\n    if !v.is_empty() && v.chars().count() < 8 {\n        bail!(\"A senha precisa ter pelo menos 8 caracteres\");\n    }\n"
+      },
+      {
+        "path": "src/ui_interface.rs",
+        "find": "pub fn set_permanent_password_with_result(password: String) -> bool {\n",
+        "replace": "pub fn set_permanent_password_with_result(password: String) -> bool {\n    if !password.is_empty() && password.chars().count() < 8 {\n        return false;\n    }\n"
+      }
     ],
     "files": [],
     "check_paths": [
@@ -39,7 +101,16 @@
       "app_name": "AcessoRemoto"
     },
     "suporte": {
-      "app_name": "AcessoRemoto Suporte"
+      "app_name": "AcessoRemoto-Suporte",
+      "hard_settings": {
+        "conn-type": "incoming"
+      },
+      "overwrite_settings": {
+        "verification-method": "use-permanent-password",
+        "approve-mode": "password",
+        "allow-hide-cm": "N",
+        "hide-tray": "N"
+      }
     }
   }
 }

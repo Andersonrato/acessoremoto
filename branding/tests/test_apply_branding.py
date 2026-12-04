@@ -38,7 +38,7 @@ def b_tecnico():
 
 @pytest.fixture
 def b_suporte(b_tecnico):
-    return {**b_tecnico, "app_name": "AcessoRemoto Suporte", "hard_settings": {"conn-type": "incoming"}}
+    return {**b_tecnico, "app_name": "AcessoRemoto-Suporte", "hard_settings": {"conn-type": "incoming"}}
 
 
 @pytest.fixture
@@ -51,7 +51,7 @@ def branding_json(tmp_path):
         },
         "variants": {
             "tecnico": {"app_name": "AcessoRemoto", "hard_settings": {}},
-            "suporte": {"app_name": "AcessoRemoto Suporte", "hard_settings": {"conn-type": "incoming"}},
+            "suporte": {"app_name": "AcessoRemoto-Suporte", "hard_settings": {"conn-type": "incoming"}},
         },
     }
     p = tmp_path / "branding.json"
@@ -107,6 +107,66 @@ def test_builtin_herda_common_e_soma_variante(branding_json):
     assert load_branding(branding_json, "tecnico")["builtin_settings"] == {"hide-server-settings": "Y"}
 
 
+def test_overwrite_settings_viram_inicializacao(cfg_text, b_tecnico):
+    b_tecnico["overwrite_settings"] = {"approve-mode": "password"}
+    out = patch_config_rs(cfg_text, b_tecnico)
+    assert (
+        'OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = '
+        'RwLock::new(HashMap::from([("approve-mode".to_owned(), "password".to_owned())]));'
+    ) in out
+
+
+REAL_JSON = Path(__file__).resolve().parents[1] / "branding.json"
+
+
+def _real(variant):
+    data = json.loads(REAL_JSON.read_text(encoding="utf-8"))
+    data["common"]["rendezvous_server"] = "id.teste"
+    data["common"]["rs_pub_key"] = "chave"
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "b.json"
+        p.write_text(json.dumps(data), encoding="utf-8")
+        return load_branding(p, variant)
+
+
+def test_suporte_so_recebe_com_senha_fixa():
+    b = _real("suporte")
+    assert b["hard_settings"]["conn-type"] == "incoming"
+    assert b["overwrite_settings"]["verification-method"] == "use-permanent-password"
+    assert b["overwrite_settings"]["approve-mode"] == "password"
+
+
+def test_suporte_nao_oculta():
+    b = _real("suporte")
+    todas = {**b["hard_settings"], **b["builtin_settings"], **b["overwrite_settings"]}
+    assert todas.get("hide-tray", "N") != "Y"
+    assert todas["allow-hide-cm"] == "N"
+
+
+def test_tecnico_inicia_e_recebe():
+    assert "conn-type" not in _real("tecnico")["hard_settings"]
+
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_senha_fixa_minima_8_no_rust(tmp_path, variant):
+    b = _real(variant)
+    alvos = ["src/ipc.rs", "src/ui_interface.rs"]
+    for rel in alvos:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    for rule in b["rules"]:
+        if rule["path"] in alvos:
+            p = tmp_path / rule["path"]
+            p.write_text(replace_once(p.read_text(encoding="utf-8"), rule["find"], rule["replace"], rule["path"]), encoding="utf-8")
+    for rel in alvos:
+        assert "chars().count() < 8" in (tmp_path / rel).read_text(encoding="utf-8"), rel
+
+
 def test_replace_once_falha_sem_ocorrencia():
     with pytest.raises(BrandingError, match="flutter/x.dart"):
         replace_once("abc", "zzz", "y", "flutter/x.dart")
@@ -124,6 +184,15 @@ def test_variante_herda_common(branding_json):
     b = load_branding(branding_json, "suporte")
     assert b["rendezvous_server"] == "id.exemplo.com.br"
     assert b["hard_settings"] == {"conn-type": "incoming"}
+
+
+@pytest.mark.parametrize("nome", ["Acesso Remoto", "Acesso.Remoto", "Açesso", ""])
+def test_app_name_invalido_para_instalar_e_recusado(branding_json, nome):
+    data = json.loads(branding_json.read_text(encoding="utf-8"))
+    data["variants"]["tecnico"]["app_name"] = nome
+    branding_json.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(BrandingError, match="app_name"):
+        load_branding(branding_json, "tecnico")
 
 
 def test_variante_desconhecida(branding_json):
