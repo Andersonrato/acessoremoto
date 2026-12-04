@@ -2,8 +2,8 @@
   "common": {
     "product_name": "AcessoRemoto",
     "site_url": "https://example.com",
-    "rendezvous_server": "PREENCHER",
-    "rs_pub_key": "PREENCHER",
+    "rendezvous_server": "189.12.98.249",
+    "rs_pub_key": "8Uf9nuyb+TLp3LPnXC251ciyms25VUgzhKoE8I6tjBQ=",
     "builtin_settings": {
       "hide-server-settings": "Y"
     },
