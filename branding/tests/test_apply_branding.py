@@ -287,3 +287,13 @@ def test_aviso_de_instalar_sem_falar_em_uac(tmp_path, variant):
     en = (tmp_path / "src/lang/en.rs").read_text(encoding="utf-8")
     linha = next(l for l in en.splitlines() if '"install_tip"' in l)
     assert "UAC" not in linha
+
+
+def test_tela_remota_abre_ajustada_a_janela(cfg_text):
+    out = patch_config_rs(cfg_text, _real("tecnico"))
+    assert (
+        'pub static ref DEFAULT_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = '
+        'RwLock::new(HashMap::from([("view_style".to_owned(), "adaptive".to_owned())]));'
+    ) in out
+    # padrão, não imposição: o técnico ainda pode trocar
+    assert 'OVERWRITE_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();' in out

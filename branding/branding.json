@@ -7,6 +7,9 @@
     "builtin_settings": {
       "hide-server-settings": "Y"
     },
+    "default_display_settings": {
+      "view_style": "adaptive"
+    },
     "rules": [
       {
         "path": "flutter/lib/desktop/widgets/tabbar_widget.dart",

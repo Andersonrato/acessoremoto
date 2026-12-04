@@ -22,6 +22,7 @@ SETTINGS_MAPS = {
     "HARD_SETTINGS": "hard_settings",
     "BUILTIN_SETTINGS": "builtin_settings",
     "OVERWRITE_SETTINGS": "overwrite_settings",
+    "DEFAULT_DISPLAY_SETTINGS": "default_display_settings",
 }
 
 
@@ -33,7 +34,7 @@ def load_branding(path: Path, variant: str) -> dict:
     if variant not in VARIANTS:
         raise BrandingError(f"variante desconhecida: {variant!r} (use {', '.join(VARIANTS)})")
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    b = {"hard_settings": {}, "builtin_settings": {}, "overwrite_settings": {}, "rules": [], "files": [], "check_paths": [], "allow": []}
+    b = {**{k: {} for k in SETTINGS_MAPS.values()}, "rules": [], "files": [], "check_paths": [], "allow": []}
     b.update(data.get("common", {}))
     variant_data = data.get("variants", {}).get(variant)
     if variant_data is None:
