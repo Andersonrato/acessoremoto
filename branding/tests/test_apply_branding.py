@@ -1,0 +1,198 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from apply_branding import (  # noqa: E402
+    BrandingError,
+    apply,
+    find_leftover_brand,
+    load_branding,
+    patch_config_rs,
+    replace_once,
+)
+
+FIXTURE = Path(__file__).parent / "fixtures" / "config_rs_trecho.rs"
+
+
+@pytest.fixture
+def cfg_text():
+    return FIXTURE.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def b_tecnico():
+    return {
+        "product_name": "AcessoRemoto",
+        "app_name": "AcessoRemoto",
+        "rendezvous_server": "id.exemplo.com.br",
+        "rs_pub_key": "AAAA+bbb/CCC=",
+        "hard_settings": {},
+        "rules": [],
+        "files": [],
+    }
+
+
+@pytest.fixture
+def b_suporte(b_tecnico):
+    return {**b_tecnico, "app_name": "AcessoRemoto Suporte", "hard_settings": {"conn-type": "incoming"}}
+
+
+@pytest.fixture
+def branding_json(tmp_path):
+    data = {
+        "common": {
+            "product_name": "AcessoRemoto",
+            "rendezvous_server": "id.exemplo.com.br",
+            "rs_pub_key": "AAAA+bbb/CCC=",
+        },
+        "variants": {
+            "tecnico": {"app_name": "AcessoRemoto", "hard_settings": {}},
+            "suporte": {"app_name": "AcessoRemoto Suporte", "hard_settings": {"conn-type": "incoming"}},
+        },
+    }
+    p = tmp_path / "branding.json"
+    p.write_text(json.dumps(data), encoding="utf-8")
+    return p
+
+
+def test_patch_config_troca_servidor_chave_e_nome(cfg_text, b_tecnico):
+    out = patch_config_rs(cfg_text, b_tecnico)
+    assert '&["id.exemplo.com.br"]' in out
+    assert '"AAAA+bbb/CCC="' in out
+    assert 'RwLock::new("AcessoRemoto".to_owned())' in out
+    assert "rs-ny.rustdesk.com" not in out and "OeVuKk5n" not in out
+
+
+def test_patch_config_chave_com_caracteres_especiais(cfg_text, b_tecnico):
+    b_tecnico["rs_pub_key"] = "a+b/c==\\1"
+    # a barra invertida precisa sair escapada no código Rust; + / = ficam literais
+    assert 'RS_PUB_KEY: &str = "a+b/c==\\\\1";' in patch_config_rs(cfg_text, b_tecnico)
+
+
+def test_patch_config_falha_se_constante_mudou(cfg_text, b_tecnico):
+    with pytest.raises(BrandingError, match="RS_PUB_KEY"):
+        patch_config_rs(cfg_text.replace("RS_PUB_KEY", "PUB_KEY_V2"), b_tecnico)
+
+
+def test_hard_settings_vazio_mantem_default(cfg_text, b_tecnico):
+    out = patch_config_rs(cfg_text, b_tecnico)
+    assert "pub static ref HARD_SETTINGS: RwLock<HashMap<String, String>> = Default::default();" in out
+
+
+def test_hard_settings_viram_inicializacao(cfg_text, b_suporte):
+    out = patch_config_rs(cfg_text, b_suporte)
+    assert '("conn-type".to_owned(), "incoming".to_owned())' in out
+    assert "HARD_SETTINGS: RwLock<HashMap<String, String>> = Default::default()" not in out
+
+
+def test_builtin_settings_viram_inicializacao(cfg_text, b_tecnico):
+    b_tecnico["builtin_settings"] = {"hide-server-settings": "Y"}
+    out = patch_config_rs(cfg_text, b_tecnico)
+    assert (
+        'BUILTIN_SETTINGS: RwLock<HashMap<String, String>> = '
+        'RwLock::new(HashMap::from([("hide-server-settings".to_owned(), "Y".to_owned())]));'
+    ) in out
+
+
+def test_builtin_herda_common_e_soma_variante(branding_json):
+    data = json.loads(branding_json.read_text(encoding="utf-8"))
+    data["common"]["builtin_settings"] = {"hide-server-settings": "Y"}
+    data["variants"]["suporte"]["builtin_settings"] = {"outra": "1"}
+    branding_json.write_text(json.dumps(data), encoding="utf-8")
+    assert load_branding(branding_json, "suporte")["builtin_settings"] == {"hide-server-settings": "Y", "outra": "1"}
+    assert load_branding(branding_json, "tecnico")["builtin_settings"] == {"hide-server-settings": "Y"}
+
+
+def test_replace_once_falha_sem_ocorrencia():
+    with pytest.raises(BrandingError, match="flutter/x.dart"):
+        replace_once("abc", "zzz", "y", "flutter/x.dart")
+
+
+def test_replace_once_troca_todas(tmp_path):
+    assert replace_once("a RustDesk b RustDesk", "RustDesk", "X", "f") == "a X b X"
+
+
+def test_variantes_tem_app_name_diferentes(branding_json):
+    assert load_branding(branding_json, "tecnico")["app_name"] != load_branding(branding_json, "suporte")["app_name"]
+
+
+def test_variante_herda_common(branding_json):
+    b = load_branding(branding_json, "suporte")
+    assert b["rendezvous_server"] == "id.exemplo.com.br"
+    assert b["hard_settings"] == {"conn-type": "incoming"}
+
+
+def test_variante_desconhecida(branding_json):
+    with pytest.raises(BrandingError):
+        load_branding(branding_json, "android")
+
+
+def test_servidor_nao_preenchido_e_recusado(branding_json):
+    data = json.loads(branding_json.read_text(encoding="utf-8"))
+    data["common"]["rendezvous_server"] = "PREENCHER"
+    branding_json.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(BrandingError, match="rendezvous_server"):
+        load_branding(branding_json, "tecnico")
+
+
+def test_find_leftover_brand_respeita_allow(tmp_path):
+    (tmp_path / "a.txt").write_text("Sobre: baseado no RustDesk (AGPL)\nBem-vindo ao RustDesk\n", encoding="utf-8")
+    assert find_leftover_brand(tmp_path, ["a.txt"], ["baseado no RustDesk"]) == ["a.txt:2"]
+
+
+def test_apply_altera_config_regras_e_arquivos(tmp_path, cfg_text, b_tecnico):
+    cfg = tmp_path / "libs/hbb_common/src/config.rs"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text(cfg_text, encoding="utf-8")
+    (tmp_path / "titulo.txt").write_text("Janela RustDesk", encoding="utf-8")
+    (tmp_path / "branding/assets").mkdir(parents=True)
+    (tmp_path / "branding/assets/icon.ico").write_bytes(b"NOVO")
+    (tmp_path / "res").mkdir()
+    (tmp_path / "res/icon.ico").write_bytes(b"VELHO")
+    b_tecnico["rules"] = [{"path": "titulo.txt", "find": "RustDesk", "replace": "AcessoRemoto"}]
+    b_tecnico["files"] = [{"from": "branding/assets/icon.ico", "to": "res/icon.ico"}]
+
+    changed = apply(tmp_path, b_tecnico)
+
+    assert (tmp_path / "titulo.txt").read_text(encoding="utf-8") == "Janela AcessoRemoto"
+    assert (tmp_path / "res/icon.ico").read_bytes() == b"NOVO"
+    assert "id.exemplo.com.br" in cfg.read_text(encoding="utf-8")
+    assert set(changed) == {"libs/hbb_common/src/config.rs", "titulo.txt", "res/icon.ico"}
+
+
+def test_apply_substitui_marcadores_nas_regras(tmp_path, cfg_text, b_tecnico):
+    cfg = tmp_path / "libs/hbb_common/src/config.rs"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text(cfg_text, encoding="utf-8")
+    (tmp_path / "a.dart").write_text("Text('RustDesk ${x}') url('https://rustdesk.com')", encoding="utf-8")
+    b_tecnico["site_url"] = "https://exemplo.com.br"
+    b_tecnico["rules"] = [
+        {"path": "a.dart", "find": "RustDesk", "replace": "@@app_name@@"},
+        {"path": "a.dart", "find": "https://rustdesk.com", "replace": "@@site_url@@"},
+    ]
+    apply(tmp_path, b_tecnico)
+    assert (tmp_path / "a.dart").read_text(encoding="utf-8") == "Text('AcessoRemoto ${x}') url('https://exemplo.com.br')"
+
+
+def test_marcador_desconhecido_falha(tmp_path, cfg_text, b_tecnico):
+    cfg = tmp_path / "libs/hbb_common/src/config.rs"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text(cfg_text, encoding="utf-8")
+    (tmp_path / "a.dart").write_text("RustDesk", encoding="utf-8")
+    b_tecnico["rules"] = [{"path": "a.dart", "find": "RustDesk", "replace": "@@nao_existe@@"}]
+    with pytest.raises(BrandingError, match="nao_existe"):
+        apply(tmp_path, b_tecnico)
+
+
+def test_apply_falha_se_regra_nao_casa(tmp_path, cfg_text, b_tecnico):
+    cfg = tmp_path / "libs/hbb_common/src/config.rs"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text(cfg_text, encoding="utf-8")
+    (tmp_path / "titulo.txt").write_text("Janela nova", encoding="utf-8")
+    b_tecnico["rules"] = [{"path": "titulo.txt", "find": "RustDesk", "replace": "X"}]
+    with pytest.raises(BrandingError, match="titulo.txt"):
+        apply(tmp_path, b_tecnico)
