@@ -1,0 +1,14 @@
+name: Build da marca (Windows, técnico + suporte)
+
+# Gera os dois instaladores com a marca própria (branding/branding.json)
+# e publica no release "marca" do próprio fork.
+on:
+  workflow_dispatch:
+
+jobs:
+  build-marca:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: "marca"
