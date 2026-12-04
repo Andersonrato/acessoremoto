@@ -265,3 +265,25 @@ def test_apply_falha_se_regra_nao_casa(tmp_path, cfg_text, b_tecnico):
     b_tecnico["rules"] = [{"path": "titulo.txt", "find": "RustDesk", "replace": "X"}]
     with pytest.raises(BrandingError, match="titulo.txt"):
         apply(tmp_path, b_tecnico)
+
+
+AVISO_INSTALAR = "Instale o programa para permitir o acesso remoto mesmo sem ninguém no computador."
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_aviso_de_instalar_sem_falar_em_uac(tmp_path, variant):
+    b = _real(variant)
+    alvos = ["src/lang/pt_BR.rs", "src/lang/pt_PT.rs", "src/lang/en.rs"]
+    for rel in alvos:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    for rule in b["rules"]:
+        if rule["path"] in alvos:
+            p = tmp_path / rule["path"]
+            p.write_text(replace_once(p.read_text(encoding="utf-8"), rule["find"], rule["replace"], rule["path"]), encoding="utf-8")
+    for rel in ["src/lang/pt_BR.rs", "src/lang/pt_PT.rs"]:
+        texto = (tmp_path / rel).read_text(encoding="utf-8")
+        assert f'("install_tip", "{AVISO_INSTALAR}")' in texto, rel
+    en = (tmp_path / "src/lang/en.rs").read_text(encoding="utf-8")
+    linha = next(l for l in en.splitlines() if '"install_tip"' in l)
+    assert "UAC" not in linha

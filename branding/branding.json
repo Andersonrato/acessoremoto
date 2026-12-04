@@ -82,6 +82,21 @@
         "path": "src/ui_interface.rs",
         "find": "pub fn set_permanent_password_with_result(password: String) -> bool {\n",
         "replace": "pub fn set_permanent_password_with_result(password: String) -> bool {\n    if !password.is_empty() && password.chars().count() < 8 {\n        return false;\n    }\n"
+      },
+      {
+        "path": "src/lang/pt_BR.rs",
+        "find": "(\"install_tip\", \"Devido ao UAC, o RustDesk não funciona corretamente como o lado remoto em alguns casos. Para evitar o UAC, por favor clique no botão abaixo para instalar o RustDesk no sistema.\"),",
+        "replace": "(\"install_tip\", \"Instale o programa para permitir o acesso remoto mesmo sem ninguém no computador.\"),"
+      },
+      {
+        "path": "src/lang/pt_PT.rs",
+        "find": "(\"install_tip\", \"Devido ao UAC, o RustDesk não funciona correctamente em alguns casos. Para evitar o UAC, por favor clique no botão abaixo para instalar o RustDesk no sistema.\"),",
+        "replace": "(\"install_tip\", \"Instale o programa para permitir o acesso remoto mesmo sem ninguém no computador.\"),"
+      },
+      {
+        "path": "src/lang/en.rs",
+        "find": "(\"install_tip\", \"Due to UAC, RustDesk can not work properly as the remote side in some cases. To avoid UAC, please click the button below to install RustDesk to the system.\"),",
+        "replace": "(\"install_tip\", \"Install the program to allow remote access even when no one is at the computer.\"),"
       }
     ],
     "files": [],
