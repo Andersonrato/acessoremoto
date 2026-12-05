@@ -297,3 +297,36 @@ def test_tela_remota_abre_ajustada_a_janela(cfg_text):
     ) in out
     # padrão, não imposição: o técnico ainda pode trocar
     assert 'OVERWRITE_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();' in out
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_servidor_e_atualizacao_travados_nas_opcoes(cfg_text, variant):
+    # Revisão final: só a constante era trocada; login ia para admin.rustdesk.com,
+    # --option/--config podiam trocar o servidor e o auto-update podia instalar o RustDesk oficial.
+    out = patch_config_rs(cfg_text, _real(variant))
+    linha = next(l for l in out.splitlines() if "pub static ref OVERWRITE_SETTINGS:" in l)
+    assert '("custom-rendezvous-server".to_owned(), "id.teste".to_owned())' in linha
+    assert '("key".to_owned(), "chave".to_owned())' in linha
+    assert '("allow-auto-update".to_owned(), "N".to_owned())' in linha
+
+
+def test_marcador_em_settings_desconhecido_falha(cfg_text, b_tecnico):
+    b = dict(b_tecnico, overwrite_settings={"x": "@@nao_existe@@"})
+    with pytest.raises(BrandingError):
+        patch_config_rs(cfg_text, b)
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_custom_txt_e_ignorado(tmp_path, variant):
+    b = _real(variant)
+    rel = "src/common.rs"
+    (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / rel).write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    for rule in b["rules"]:
+        if rule["path"] == rel:
+            p = tmp_path / rel
+            p.write_text(replace_once(p.read_text(encoding="utf-8"), rule["find"], rule["replace"], rel), encoding="utf-8")
+    texto = (tmp_path / rel).read_text(encoding="utf-8")
+    inicio = texto.index("pub fn load_custom_client() {")
+    corpo = texto[inicio:inicio + 200]
+    assert "if true {\n        return;\n    }" in corpo

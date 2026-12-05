@@ -104,7 +104,7 @@ def patch_config_rs(text: str, b: dict) -> str:
     for name, key in SETTINGS_MAPS.items():
         text = _sub_required(
             rf"^\s*pub static ref {name}: RwLock<HashMap<String, String>> = Default::default\(\);$",
-            f"    pub static ref {name}: RwLock<HashMap<String, String>> = {_map_init(b.get(key) or {})};",
+            f"    pub static ref {name}: RwLock<HashMap<String, String>> = {_map_init({k: _fill_markers(v, b, name) for k, v in (b.get(key) or {}).items()})};",
             text,
             name,
         )

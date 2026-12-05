@@ -10,6 +10,11 @@
     "default_display_settings": {
       "view_style": "adaptive"
     },
+    "overwrite_settings": {
+      "custom-rendezvous-server": "@@rendezvous_server@@",
+      "key": "@@rs_pub_key@@",
+      "allow-auto-update": "N"
+    },
     "rules": [
       {
         "path": "flutter/lib/desktop/widgets/tabbar_widget.dart",
@@ -100,6 +105,11 @@
         "path": "src/lang/en.rs",
         "find": "(\"install_tip\", \"Due to UAC, RustDesk can not work properly as the remote side in some cases. To avoid UAC, please click the button below to install RustDesk to the system.\"),",
         "replace": "(\"install_tip\", \"Install the program to allow remote access even when no one is at the computer.\"),"
+      },
+      {
+        "path": "src/common.rs",
+        "find": "pub fn load_custom_client() {\n",
+        "replace": "pub fn load_custom_client() {\n    if true {\n        return;\n    }\n"
       }
     ],
     "files": [],
