@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -379,6 +380,9 @@ def test_icones_da_marca_trocam_os_do_rustdesk(tmp_path, variant):
     for f in b["files"]:
         origem = REPO / f["from"]
         assert origem.exists(), f["from"]
+        # o .gitignore do RustDesk ignora *svg: o arquivo existia aqui e faltou no build
+        rastreado = subprocess.run(["git", "ls-files", "--error-unmatch", f["from"]], cwd=REPO, capture_output=True)
+        assert rastreado.returncode == 0, f"{f['from']} não está no git"
         destino = REPO / f["to"]
         assert destino.exists(), f"{f['to']} não existe no código: o RustDesk mudou o caminho?"
         assert origem.read_bytes() != destino.read_bytes(), f"{f['to']} ainda é o do RustDesk"

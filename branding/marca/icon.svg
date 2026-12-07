@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Bancada</title>
+  <rect width="512" height="512" rx="112" fill="#1554D1"/>
+  <!-- monitor -->
+  <rect x="96" y="104" width="320" height="220" rx="28" fill="#FFFFFF"/>
+  <rect x="122" y="130" width="268" height="168" rx="12" fill="#0F2A44"/>
+  <!-- cursor (acesso remoto) -->
+  <path d="M226 160 L226 268 L252 244 L270 284 L292 274 L274 236 L310 234 Z" fill="#FF8A1F" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <!-- pescoço do monitor -->
+  <rect x="234" y="324" width="44" height="40" fill="#FFFFFF"/>
+  <!-- tampo da bancada -->
+  <rect x="64" y="364" width="384" height="40" rx="20" fill="#FFFFFF"/>
+  <!-- pés da bancada -->
+  <rect x="104" y="398" width="30" height="50" rx="8" fill="#FFFFFF"/>
+  <rect x="378" y="398" width="30" height="50" rx="8" fill="#FFFFFF"/>
+</svg>
