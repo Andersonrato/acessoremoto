@@ -3,6 +3,7 @@
     "product_name": "Bancada",
     "site_url": "https://tecremoto.tech",
     "rendezvous_server": "189.12.98.249",
+    "api_server": "https://painel.tecremoto.tech",
     "rs_pub_key": "8Uf9nuyb+TLp3LPnXC251ciyms25VUgzhKoE8I6tjBQ=",
     "builtin_settings": {
       "hide-server-settings": "Y"
@@ -13,6 +14,7 @@
     "overwrite_settings": {
       "custom-rendezvous-server": "@@rendezvous_server@@",
       "key": "@@rs_pub_key@@",
+      "api-server": "@@api_server@@",
       "allow-auto-update": "N"
     },
     "rules": [

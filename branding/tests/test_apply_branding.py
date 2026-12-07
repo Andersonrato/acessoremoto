@@ -311,6 +311,14 @@ def test_servidor_e_atualizacao_travados_nas_opcoes(cfg_text, variant):
     assert '("allow-auto-update".to_owned(), "N".to_owned())' in linha
 
 
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_login_vai_para_o_painel_em_https(cfg_text, variant):
+    # Sem api-server o programa usa http://<servidor>:21114: senha e token passariam em claro.
+    out = patch_config_rs(cfg_text, _real(variant))
+    linha = next(l for l in out.splitlines() if "pub static ref OVERWRITE_SETTINGS:" in l)
+    assert '("api-server".to_owned(), "https://painel.tecremoto.tech".to_owned())' in linha
+
+
 def test_marcador_em_settings_desconhecido_falha(cfg_text, b_tecnico):
     b = dict(b_tecnico, overwrite_settings={"x": "@@nao_existe@@"})
     with pytest.raises(BrandingError):
