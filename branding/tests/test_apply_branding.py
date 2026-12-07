@@ -337,3 +337,21 @@ def test_suporte_nao_aceita_conexao_direta_por_ip(cfg_text):
     out = patch_config_rs(cfg_text, _real("suporte"))
     linha = next(l for l in out.splitlines() if "pub static ref OVERWRITE_SETTINGS:" in l)
     assert '("direct-server".to_owned(), "N".to_owned())' in linha
+
+
+def test_recusa_do_servidor_nao_fica_tentando_de_novo(tmp_path):
+    # Revisão da Etapa 3: o programa reconecta sozinho em qualquer "Connection Error" que não
+    # tenha palavras como "offline" ou "failed"; as recusas por conta devem parar ali.
+    rel = "src/client.rs"
+    p = tmp_path / rel
+    p.parent.mkdir(parents=True)
+    p.write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    for rule in _real("tecnico")["rules"]:
+        if rule["path"] == rel:
+            p.write_text(replace_once(p.read_text(encoding="utf-8"), rule["find"], rule["replace"], rel), encoding="utf-8")
+    texto = p.read_text(encoding="utf-8")
+    funcao = texto[texto.index("pub fn check_if_retry"):texto.index("mod retry_tests")]
+    assert '!text.contains("Fale com o fornecedor")' in funcao
+    assert '!text.contains("Entre na sua conta")' in funcao
+    # "servidor de contas indisponível" continua tentando de novo
+    assert "indispon" not in funcao

@@ -17,6 +17,11 @@
     },
     "rules": [
       {
+        "path": "src/client.rs",
+        "find": "                && !text.to_lowercase().contains(\"not allowed\")))",
+        "replace": "                && !text.to_lowercase().contains(\"not allowed\")\n                // Acesso Remoto: recusa por conta (hbbs) não adianta tentar de novo\n                && !text.contains(\"Fale com o fornecedor\")\n                && !text.contains(\"Entre na sua conta\")))"
+      },
+      {
         "path": "flutter/lib/desktop/widgets/tabbar_widget.dart",
         "find": "\"RustDesk\",",
         "replace": "\"@@app_name@@\","
