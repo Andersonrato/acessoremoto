@@ -388,3 +388,23 @@ def test_icones_da_marca_trocam_os_do_rustdesk(tmp_path, variant):
         assert origem.read_bytes() != destino.read_bytes(), f"{f['to']} ainda é o do RustDesk"
         if f["to"].endswith(".ico"):
             assert origem.read_bytes()[:4] == b"\x00\x00\x01\x00", f"{f['from']} não é .ico"
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_instalador_nao_se_apresenta_como_rustdesk(tmp_path, variant):
+    # Build 9: o .exe baixado é o empacotador (libs/portable) e mostrava "RustDesk" nas propriedades.
+    b = _real(variant)
+    rel = "libs/portable/Cargo.toml"
+    p = tmp_path / rel
+    p.parent.mkdir(parents=True)
+    p.write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    for rule in b["rules"]:
+        if rule["path"] == rel:
+            novo = rule["replace"].replace("@@app_name@@", b["app_name"]).replace("@@product_name@@", b["product_name"])
+            p.write_text(replace_once(p.read_text(encoding="utf-8"), rule["find"], novo, rel), encoding="utf-8")
+    texto = p.read_text(encoding="utf-8")
+    assert f'ProductName = "{b["app_name"]}"' in texto
+    assert f'FileDescription = "{b["app_name"]}"' in texto
+    assert "Purslane Tech Pte. Ltd. All rights reserved" not in texto
+    assert rel in b["check_paths"]
+    assert find_leftover_brand(tmp_path, [rel], b["allow"]) == []

@@ -115,6 +115,21 @@
         "path": "src/common.rs",
         "find": "pub fn load_custom_client() {\n",
         "replace": "pub fn load_custom_client() {\n    if true {\n        return;\n    }\n"
+      },
+      {
+        "path": "libs/portable/Cargo.toml",
+        "find": "ProductName = \"RustDesk\"",
+        "replace": "ProductName = \"@@app_name@@\""
+      },
+      {
+        "path": "libs/portable/Cargo.toml",
+        "find": "FileDescription = \"RustDesk Remote Desktop\"",
+        "replace": "FileDescription = \"@@app_name@@\""
+      },
+      {
+        "path": "libs/portable/Cargo.toml",
+        "find": "LegalCopyright = \"Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved.\"",
+        "replace": "LegalCopyright = \"© 2026 @@product_name@@. Baseado no RustDesk © Purslane Tech Pte. Ltd. (AGPL-3.0)\""
       }
     ],
     "files": [
@@ -138,7 +153,8 @@
     "check_paths": [
       "flutter/lib/desktop/widgets/tabbar_widget.dart",
       "flutter/windows/runner/Runner.rc",
-      "Cargo.toml"
+      "Cargo.toml",
+      "libs/portable/Cargo.toml"
     ],
     "allow": [
       "Baseado no RustDesk",
