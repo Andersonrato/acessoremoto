@@ -355,3 +355,32 @@ def test_recusa_do_servidor_nao_fica_tentando_de_novo(tmp_path):
     assert '!text.contains("Entre na sua conta")' in funcao
     # "servidor de contas indisponível" continua tentando de novo
     assert "indispon" not in funcao
+
+
+ICONES_DA_MARCA = {
+    "res/icon.ico",  # ícone do .exe e do instalador
+    "res/tray-icon.ico",  # ícone perto do relógio
+    "flutter/windows/runner/resources/app_icon.ico",  # ícone da janela
+    "flutter/assets/icon.svg",  # logo dentro do programa
+}
+
+
+def test_marca_bancada():
+    assert _real("tecnico")["app_name"] == "Bancada"
+    assert _real("suporte")["app_name"] == "Bancada-Cliente"
+    assert _real("tecnico")["product_name"] == "Bancada"
+    assert _real("tecnico")["site_url"] == "https://tecremoto.tech"
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_icones_da_marca_trocam_os_do_rustdesk(tmp_path, variant):
+    b = _real(variant)
+    assert {f["to"] for f in b["files"]} == ICONES_DA_MARCA
+    for f in b["files"]:
+        origem = REPO / f["from"]
+        assert origem.exists(), f["from"]
+        destino = REPO / f["to"]
+        assert destino.exists(), f"{f['to']} não existe no código: o RustDesk mudou o caminho?"
+        assert origem.read_bytes() != destino.read_bytes(), f"{f['to']} ainda é o do RustDesk"
+        if f["to"].endswith(".ico"):
+            assert origem.read_bytes()[:4] == b"\x00\x00\x01\x00", f"{f['from']} não é .ico"

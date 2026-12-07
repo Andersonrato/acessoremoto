@@ -1,7 +1,7 @@
 {
   "common": {
-    "product_name": "AcessoRemoto",
-    "site_url": "https://example.com",
+    "product_name": "Bancada",
+    "site_url": "https://tecremoto.tech",
     "rendezvous_server": "189.12.98.249",
     "rs_pub_key": "8Uf9nuyb+TLp3LPnXC251ciyms25VUgzhKoE8I6tjBQ=",
     "builtin_settings": {
@@ -117,7 +117,24 @@
         "replace": "pub fn load_custom_client() {\n    if true {\n        return;\n    }\n"
       }
     ],
-    "files": [],
+    "files": [
+      {
+        "from": "branding/marca/icon.ico",
+        "to": "res/icon.ico"
+      },
+      {
+        "from": "branding/marca/tray-icon.ico",
+        "to": "res/tray-icon.ico"
+      },
+      {
+        "from": "branding/marca/icon.ico",
+        "to": "flutter/windows/runner/resources/app_icon.ico"
+      },
+      {
+        "from": "branding/marca/icon.svg",
+        "to": "flutter/assets/icon.svg"
+      }
+    ],
     "check_paths": [
       "flutter/lib/desktop/widgets/tabbar_widget.dart",
       "flutter/windows/runner/Runner.rc",
@@ -131,10 +148,10 @@
   },
   "variants": {
     "tecnico": {
-      "app_name": "AcessoRemoto"
+      "app_name": "Bancada"
     },
     "suporte": {
-      "app_name": "AcessoRemoto-Suporte",
+      "app_name": "Bancada-Cliente",
       "hard_settings": {
         "conn-type": "incoming"
       },
