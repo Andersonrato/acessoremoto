@@ -137,7 +137,8 @@
         "verification-method": "use-permanent-password",
         "approve-mode": "password",
         "allow-hide-cm": "N",
-        "hide-tray": "N"
+        "hide-tray": "N",
+        "direct-server": "N"
       }
     }
   }

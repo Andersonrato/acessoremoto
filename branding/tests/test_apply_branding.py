@@ -330,3 +330,10 @@ def test_custom_txt_e_ignorado(tmp_path, variant):
     inicio = texto.index("pub fn load_custom_client() {")
     corpo = texto[inicio:inicio + 200]
     assert "if true {\n        return;\n    }" in corpo
+
+
+def test_suporte_nao_aceita_conexao_direta_por_ip(cfg_text):
+    # Etapa 3: conexão direta por IP não passa pelo hbbs e escaparia do bloqueio por conta.
+    out = patch_config_rs(cfg_text, _real("suporte"))
+    linha = next(l for l in out.splitlines() if "pub static ref OVERWRITE_SETTINGS:" in l)
+    assert '("direct-server".to_owned(), "N".to_owned())' in linha
