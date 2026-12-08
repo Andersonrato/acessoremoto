@@ -6,7 +6,8 @@
     "api_server": "https://painel.tecremoto.tech",
     "rs_pub_key": "8Uf9nuyb+TLp3LPnXC251ciyms25VUgzhKoE8I6tjBQ=",
     "builtin_settings": {
-      "hide-server-settings": "Y"
+      "hide-server-settings": "Y",
+      "hide-toolbar-switch-sides": "Y"
     },
     "default_display_settings": {
       "view_style": "adaptive"
@@ -132,6 +133,16 @@
         "path": "libs/portable/Cargo.toml",
         "find": "LegalCopyright = \"Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved.\"",
         "replace": "LegalCopyright = \"© 2026 @@product_name@@. Baseado no RustDesk © Purslane Tech Pte. Ltd. (AGPL-3.0)\""
+      },
+      {
+        "path": "flutter/lib/models/user_model.dart",
+        "find": "      if (status == 401 || status == 400) {\n        reset(resetOther: status == 401);\n        return;\n      }",
+        "replace": "      if (status == 401 || status == 400) {\n        reset(resetOther: status == 401);\n        // Bancada: explica por que saiu da conta (entrou em outro computador ou acesso desligado)\n        if (status == 401) _avisarSessaoEncerrada(response);\n        return;\n      }"
+      },
+      {
+        "path": "flutter/lib/models/user_model.dart",
+        "find": "  Future<void> reset({bool resetOther = false}) async {",
+        "replace": "  // Bancada: mostra o texto que o painel manda quando o login deixou de valer.\n  void _avisarSessaoEncerrada(http.Response response) {\n    String texto = 'Sua sessão terminou. Entre na sua conta de novo.';\n    try {\n      final erro = json.decode(decode_http_response(response))['error'];\n      if (erro is String && erro.isNotEmpty) texto = erro;\n    } catch (_) {}\n    // espera a janela principal terminar de abrir antes de mostrar o aviso\n    Future.delayed(const Duration(seconds: 1), () {\n      gFFI.dialogManager.show((setState, close, context) => CustomAlertDialog(\n            title: Text('Conta'),\n            content: Text(texto),\n            actions: [dialogButton('OK', onPressed: close)],\n            onSubmit: close,\n            onCancel: close,\n          ));\n    });\n  }\n\n  Future<void> reset({bool resetOther = false}) async {"
       }
     ],
     "files": [

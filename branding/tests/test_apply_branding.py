@@ -416,3 +416,35 @@ def test_instalador_nao_se_apresenta_como_rustdesk(tmp_path, variant):
     assert "Purslane Tech Pte. Ltd. All rights reserved" not in texto
     assert rel in b["check_paths"]
     assert find_leftover_brand(tmp_path, [rel], b["allow"]) == []
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_trocar_de_lado_escondido(variant):
+    # O cliente atendido não tem login, então a troca de lado é sempre recusada pelo servidor.
+    assert _real(variant)["builtin_settings"]["hide-toolbar-switch-sides"] == "Y"
+    consts = (REPO / "flutter/lib/consts.dart").read_text(encoding="utf-8")
+    assert 'kOptionHideToolbarSwitchSides = "hide-toolbar-switch-sides"' in consts
+    toolbar = (REPO / "flutter/lib/common/widgets/toolbar.dart").read_text(encoding="utf-8")
+    assert "mainGetBuildinOption(key: kOptionHideToolbarSwitchSides) != 'Y'" in toolbar
+
+
+def test_login_derrubado_mostra_o_motivo(tmp_path):
+    # Ao abrir, se o login deixou de valer (entrou em outro PC ou foi desligado), o programa
+    # saía da conta calado. Agora mostra o texto que o painel manda em "error".
+    rel = "flutter/lib/models/user_model.dart"
+    p = tmp_path / rel
+    p.parent.mkdir(parents=True)
+    p.write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    for rule in _real("tecnico")["rules"]:
+        if rule["path"] == rel:
+            p.write_text(replace_once(p.read_text(encoding="utf-8"), rule["find"], rule["replace"], rel), encoding="utf-8")
+    texto = p.read_text(encoding="utf-8")
+    funcao = texto[texto.index("void refreshCurrentUser"):texto.index("static Map<String, dynamic>? getLocalUserInfo")]
+    ramo = funcao[funcao.index("if (status == 401 || status == 400) {"):]
+    ramo = ramo[:ramo.index("return;")]
+    assert "reset(resetOther: status == 401);" in ramo
+    assert "if (status == 401) _avisarSessaoEncerrada(response);" in ramo
+    aviso = texto[texto.index("void _avisarSessaoEncerrada(http.Response response)"):]
+    aviso = aviso[:aviso.index("\n  }\n")]
+    assert "['error']" in aviso and "CustomAlertDialog(" in aviso
+    assert "dialogButton('OK', onPressed: close)" in aviso
