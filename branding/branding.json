@@ -143,6 +143,21 @@
         "path": "flutter/lib/models/user_model.dart",
         "find": "  Future<void> reset({bool resetOther = false}) async {",
         "replace": "  // Bancada: mostra o texto que o painel manda quando o login deixou de valer.\n  void _avisarSessaoEncerrada(http.Response response) {\n    String texto = 'Sua sessão terminou. Entre na sua conta de novo.';\n    try {\n      final erro = json.decode(decode_http_response(response))['error'];\n      if (erro is String && erro.isNotEmpty) texto = erro;\n    } catch (_) {}\n    // espera a janela principal terminar de abrir antes de mostrar o aviso\n    Future.delayed(const Duration(seconds: 1), () {\n      gFFI.dialogManager.show((setState, close, context) => CustomAlertDialog(\n            title: Text('Conta'),\n            content: Text(texto),\n            actions: [dialogButton('OK', onPressed: close)],\n            onSubmit: close,\n            onCancel: close,\n          ));\n    });\n  }\n\n  Future<void> reset({bool resetOther = false}) async {"
+      },
+      {
+        "path": "flutter/lib/common.dart",
+        "find": "            translate(\"powered_by_me\"),",
+        "replace": "            'Desenvolvido por Anderson Pereira',"
+      },
+      {
+        "path": "flutter/lib/desktop/pages/desktop_setting_page.dart",
+        "find": "_Card(title: translate('About RustDesk'),",
+        "replace": "_Card(title: 'Sobre o Bancada',"
+      },
+      {
+        "path": "flutter/lib/desktop/pages/desktop_setting_page.dart",
+        "find": "'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\\n$license',",
+        "replace": "'Bancada: desenvolvido por Anderson Pereira a partir do RustDesk, com modificações.\\nCódigo-fonte: https://github.com/Andersonrato/acessoremoto\\n\\nCopyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\\n$license',"
       }
     ],
     "files": [

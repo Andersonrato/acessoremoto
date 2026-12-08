@@ -448,3 +448,35 @@ def test_login_derrubado_mostra_o_motivo(tmp_path):
     aviso = aviso[:aviso.index("\n  }\n")]
     assert "['error']" in aviso and "CustomAlertDialog(" in aviso
     assert "dialogButton('OK', onPressed: close)" in aviso
+
+
+def _aplicado(tmp_path, rel, variant="tecnico"):
+    p = tmp_path / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    for rule in _real(variant)["rules"]:
+        if rule["path"] == rel:
+            find = rule["find"].replace("@@site_url@@", "https://tecremoto.tech")
+            repl = rule["replace"].replace("@@site_url@@", "https://tecremoto.tech")
+            p.write_text(replace_once(p.read_text(encoding="utf-8"), find, repl, rel), encoding="utf-8")
+    return p.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_tela_inicial_diz_desenvolvido_por_anderson(tmp_path, variant):
+    texto = _aplicado(tmp_path, "flutter/lib/common.dart", variant)
+    funcao = texto[texto.index("Widget loadPowered"):texto.index("const _kDefaultLogoAsset")]
+    assert "'Desenvolvido por Anderson Pereira'" in funcao
+    assert "powered_by_me" not in funcao
+    assert "launchUrl(Uri.parse('https://tecremoto.tech'))" in funcao
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_tela_sobre_e_do_bancada_e_mantem_creditos_da_licenca(tmp_path, variant):
+    # AGPL-3.0: a versão modificada avisa que foi modificada e mantém autoria e licença.
+    texto = _aplicado(tmp_path, "flutter/lib/desktop/pages/desktop_setting_page.dart", variant)
+    assert "_Card(title: 'Sobre o Bancada'" in texto
+    assert "translate('About RustDesk')" not in texto
+    assert "a partir do RustDesk, com modificações" in texto
+    assert "https://github.com/Andersonrato/acessoremoto" in texto
+    assert "Purslane Tech Pte. Ltd." + chr(92) + "n$license" in texto
