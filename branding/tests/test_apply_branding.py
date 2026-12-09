@@ -480,3 +480,14 @@ def test_tela_sobre_e_do_bancada_e_mantem_creditos_da_licenca(tmp_path, variant)
     assert "a partir do RustDesk, com modificações" in texto
     assert "https://github.com/Andersonrato/acessoremoto" in texto
     assert "Purslane Tech Pte. Ltd." + chr(92) + "n$license" in texto
+
+
+@pytest.mark.parametrize("variant", ["tecnico", "suporte"])
+def test_instalacao_renomeia_rustdesk_exe_para_o_nome_da_marca(tmp_path, variant):
+    # O instalador leva o programa como rustdesk.exe. A instalação copiava a pasta para
+    # Arquivos de Programas e depois procurava <app_name>.exe, que não existia
+    # ("O Windows não pode encontrar ...\Bancada-Cliente.exe"). A atualização já renomeava.
+    texto = _aplicado(tmp_path, "src/platform/windows.rs", variant)
+    corpo = texto[texto.index("pub fn install_me"):texto.index("pub fn run_after_install")]
+    assert "{copy_exe}\n{rename_exe}\nreg add {subkey} /f\n" in corpo
+    assert "rename_exe = rename_exe_cmd(&src_exe, &path)?," in corpo

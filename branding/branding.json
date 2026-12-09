@@ -158,6 +158,16 @@
         "path": "flutter/lib/desktop/pages/desktop_setting_page.dart",
         "find": "'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\\n$license',",
         "replace": "'Bancada: desenvolvido por Anderson Pereira a partir do RustDesk, com modificações.\\nCódigo-fonte: https://github.com/Andersonrato/acessoremoto\\n\\nCopyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\\n$license',"
+      },
+      {
+        "path": "src/platform/windows.rs",
+        "find": "{copy_exe}\nreg add {subkey} /f\n",
+        "replace": "{copy_exe}\n{rename_exe}\nreg add {subkey} /f\n"
+      },
+      {
+        "path": "src/platform/windows.rs",
+        "find": "        copy_exe = copy_exe_cmd(&src_exe, &exe, &path)?,\n        import_config = get_import_config(&exe),",
+        "replace": "        copy_exe = copy_exe_cmd(&src_exe, &exe, &path)?,\n        // Bancada: o pacote traz rustdesk.exe; renomeia para <app_name>.exe como já faz a atualização\n        rename_exe = rename_exe_cmd(&src_exe, &path)?,\n        import_config = get_import_config(&exe),"
       }
     ],
     "files": [
